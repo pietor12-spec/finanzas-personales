@@ -1514,7 +1514,7 @@ body[data-mom=meses] #barra{color:#fff}body[data-mom=panel] #barra{background:co
 /* portada */
 #portada{position:relative;z-index:1}#portada *{box-sizing:border-box}
 .esc{position:relative;height:100lvh}.fijo{position:sticky;top:0;height:100svh;overflow:hidden}
-html.encaje{scroll-snap-type:y mandatory}html.encaje .esc,html.encaje #panel{scroll-snap-align:start;scroll-snap-stop:always}
+html.encaje{scroll-snap-type:y proximity}html.encaje .esc,html.encaje #panel{scroll-snap-align:start;scroll-snap-stop:always}
 .p-txt{position:absolute;left:var(--lado);bottom:clamp(28px,7vh,72px);color:#fff}
 .p-lead{display:flex;align-items:center;gap:12px;font:600 clamp(19px,1.8vw,25px)/1.3 var(--txt)}.p-per{display:inline-flex;align-items:center;gap:2px}
 .p-per button{width:40px;height:40px;border-radius:50%;background:none;border:0;color:inherit;font-size:24px;line-height:1;cursor:pointer;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 35%,transparent)}.p-per .p-ran{width:auto;padding:0 14px;border-radius:99px;font:700 17px var(--txt);min-width:66px;margin:0 5px}
@@ -3179,6 +3179,24 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
   { const i = $('b-sync'), c = $('cloudPill'); if (i && c){ i.className = c.className.replace('cloud-pill','').trim(); i.title = c.textContent; } }
   marca(); viste(); renderAll();
   const sp = $('splash'); if (sp) Promise.race([Promise.all([lista, document.fonts ? document.fonts.ready : 0]), new Promise(r=>setTimeout(r,3500))]).then(()=>{ requestAnimationFrame(()=>{ pinta(); sp.classList.add('out'); setTimeout(()=>sp.remove(), 380); }); });
+})();
+/* con ratón: cada giro de rueda pasa a la pantalla siguiente o anterior, sin quedarse a medias */
+(function(){
+  let quieta = 0, ultimo = 0, fuerza = 0;
+  const pantallas = () => [...document.querySelectorAll(".esc, #cuentas, #panel")].filter(e => e.offsetHeight);
+  const sigue = (t, dy) => { for (let e = t; e && e !== document.body && e.nodeType === 1; e = e.parentElement) { if (e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY) && (dy > 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 2 : e.scrollTop > 1)) return true; } return false; };
+  addEventListener("wheel", e => {
+    if (!document.documentElement.classList.contains("encaje") || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || document.querySelector(".modal-overlay.open,.nav-drawer.open,.modal.open,.ov.open,.sheet.open,.pmenu.open")) return;
+    const dy = e.deltaY, ah = performance.now(), hueco = ah - ultimo, f = Math.abs(dy), P = pantallas(), vh = innerHeight; if (P.length < 2) return;
+    const nuevo = hueco > 160 || f > fuerza * 1.6 + 8; ultimo = ah; fuerza = f;
+    if (ah < quieta) { e.preventDefault(); return; }
+    if (sigue(e.target, dy)) return;
+    let i = 0; P.forEach((p, j) => { if (p.getBoundingClientRect().top <= vh * .5) i = j; }); const r = P[i].getBoundingClientRect();
+    if (r.height > vh * 1.06 && (dy > 0 ? r.bottom > vh + 4 : r.top < -4)) return; // una pantalla larga se recorre normal
+    const j = i + (dy > 0 ? 1 : -1); if (j < 0 || j >= P.length) return;
+    e.preventDefault(); if (!nuevo) return;
+    quieta = ah + 520; scrollTo({ top: Math.round(P[j].getBoundingClientRect().top + scrollY), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  }, { passive: false });
 })();
 </script>
 </body>
